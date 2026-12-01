@@ -44,7 +44,9 @@ final class ClaudeConnectionTests: XCTestCase {
                 open(os.path.join(folder, 'renewed'), 'w').write('yes')
                 print('Login successful.', flush=True)
             else:
-                if mode == 'split-link':
+                if mode == 'short-link' and os.environ.get('CLAUDE_CODE_FULL_SIGN_IN_LINK') != '1':
+                    print('If the browser did not open, visit: https://claude.ai/oauth/authorize?opaque-fixture', flush=True)
+                elif mode == 'split-link':
                     sys.stdout.write('If the browser did not open, visit: https://claude.com/cai/oauth/authorize?state=fix')
                     sys.stdout.flush()
                     time.sleep(0.2)
@@ -182,6 +184,16 @@ final class ClaudeConnectionTests: XCTestCase {
         let login = try await connection.beginLogin()
         XCTAssertEqual(login.authURL.absoluteString, "https://claude.com/cai/oauth/authorize?state=fixture&code_challenge=complete")
         try await connection.waitForLogin(loginID: login.loginId)
+    }
+
+    func testInteractiveLoginRequestsFullSignInLink() async throws {
+        let fixture = try fixture(mode: "short-link")
+        defer { fixture.remove() }
+        let connection = fixture.connection()
+        defer { connection.stop() }
+        let login = try await connection.beginLogin()
+        XCTAssertEqual(login.authURL.query, "state=fixture")
+        await connection.cancelLogin(loginID: login.loginId)
     }
 
     func testLoginURLParserWaitsForTerminatorAndHandlesTerminalHyperlinks() {

@@ -153,7 +153,8 @@ final class ClaudeConnection: CodexAccountConnection {
         guard loginProcess == nil else { throw ClaudeConnectionError.loginInProgress }
         // Verify directory isolation before allowing the CLI to write any credentials.
         _ = try await account()
-        let process = try start(["auth", "login", "--claudeai"])
+        // Claude Code 2.1.330+ shortens sign-in URLs by default, hiding the state needed to validate pasted codes.
+        let process = try start(["auth", "login", "--claudeai"], extraEnvironment: ["CLAUDE_CODE_FULL_SIGN_IN_LINK": "1"])
         loginProcess = process
         let id = UUID().uuidString
         loginID = id
