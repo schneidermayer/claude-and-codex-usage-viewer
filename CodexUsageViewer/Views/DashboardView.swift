@@ -535,9 +535,12 @@ private struct AccountCard: View {
             Text(account.state == .needsSignIn ? "Reconnect this account" : "Connect a \(account.provider.displayName) account")
                 .font(.system(size: 12, weight: .medium))
                 .padding(.top, 16)
-            Text(account.state == .needsSignIn ? "Sign in to see current usage again." : "Choose the matching Chrome profile.")
+            Text(account.state == .needsSignIn
+                 ? account.issue ?? "Sign in to see current usage again."
+                 : "Choose the matching Chrome profile.")
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .padding(.top, 5)
             if account.state == .disconnected {
                 Picker("Account provider", selection: Binding(

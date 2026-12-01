@@ -517,6 +517,28 @@ final class ClaudeConnectionTests: XCTestCase {
         catch { XCTAssertEqual(error as? ClaudeConnectionError, .signInRequired) }
     }
 
+    func testCredentialClearedByCLIRequiresSignIn() async throws {
+        let fixture = try fixture()
+        defer { fixture.remove() }
+        let data = Data(#"""
+        {"claudeAiOauth":{"accessToken":"","refreshToken":"","expiresAt":0,
+                          "scopes":["user:profile"],"loginEnded":"time_limit"}}
+        """#.utf8)
+        let connection = fixture.connection(load: { _ in
+            try ClaudeOAuthCredential.parse(data)
+        }, fetch: { _ in
+            XCTFail("A cleared credential must never reach the usage endpoint")
+            throw ClaudeConnectionError.network
+        })
+        defer { connection.stop() }
+        do {
+            _ = try await connection.readLimits()
+            XCTFail("Expected sign-in required")
+        } catch {
+            XCTAssertEqual(error as? ClaudeConnectionError, .signInRequired)
+        }
+    }
+
     func testStoppedConnectionDiscardsInFlightUsageResponse() async throws {
         let fixture = try fixture()
         defer { fixture.remove() }

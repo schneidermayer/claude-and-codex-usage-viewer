@@ -554,6 +554,8 @@ struct ClaudeOAuthCredential {
             throw ClaudeConnectionError.invalidResponse
         }
         guard let oauth = doc.claudeAiOauth else { return nil }
+        // Claude Code clears these fields when a refresh grant can no longer be used.
+        if oauth.accessToken.isEmpty, oauth.refreshToken == "", oauth.expiresAt == 0 { return nil }
         guard !oauth.accessToken.isEmpty,
               oauth.accessToken.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
               oauth.expiresAt.map({ $0.isFinite && $0 >= 0 }) ?? true else { throw ClaudeConnectionError.invalidResponse }
@@ -656,9 +658,9 @@ enum ClaudeConnectionError: LocalizedError, Equatable {
         case .readOnly: return "The local Claude identity connection is read-only."
         case .unavailable: return "Claude Code could not start. Choose its executable in Settings."
         case .outdatedCLI: return "Update Claude Code to version 2.1.268 or later to use isolated accounts."
-        case .invalidResponse: return "Claude returned an unreadable response. Update Claude Code and try again."
+        case .invalidResponse: return "Claude returned an unreadable response. Try refreshing."
         case .subscriptionRequired: return "Sign in with a Claude subscription account to read usage limits."
-        case .signInRequired: return "Claude sign-in has expired or is unavailable. Reconnect this account."
+        case .signInRequired: return "Claude sign-in has expired or is unavailable."
         case .keychainUnavailable: return "Claude credentials are unavailable. Unlock your login Keychain and refresh."
         case .network: return "Claude usage could not be reached. Check your connection and refresh."
         case .stopped: return "The Claude connection closed. Try refreshing."
